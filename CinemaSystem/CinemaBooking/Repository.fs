@@ -376,6 +376,32 @@ let bookSeat seatId screeningId userId =
         let ticketId = connection.ExecuteScalar<int64>(sql, parameters) |> int
         Some ticketId
 
+ // ==================== TICKET OPERATIONS ====================
+
+let getAllTickets() =
+    use connection = getConnection()
+    connection.Open()
+    
+    let sql = """
+        SELECT t.ticket_id, t.seat_id, t.screening_id, t.user_id, t.created_at,
+               u.username,
+               m.movie_name,
+               sc.start_time,
+               se.row_number,
+               se.seat_number,
+               r.room_id
+        FROM ticket t
+        JOIN user u ON t.user_id = u.user_id
+        JOIN screenings sc ON t.screening_id = sc.screening_id
+        JOIN movies m ON sc.movie_id = m.movie_id
+        JOIN seats se ON t.seat_id = se.seat_id
+        JOIN rooms r ON se.room_id = r.room_id
+        ORDER BY sc.start_time DESC, t.created_at DESC
+    """
+    
+    connection.Query(sql) |> Seq.toList
+
+    
 let getTicketById ticketId =
     use connection = getConnection()
     connection.Open()
@@ -410,31 +436,6 @@ let getUserTickets userId =
     """
     let parameters = dict ["UserId", box userId]
     connection.Query(sql, parameters) |> Seq.toList
-
- // ==================== TICKET OPERATIONS ====================
-
-let getAllTickets() =
-    use connection = getConnection()
-    connection.Open()
-    
-    let sql = """
-        SELECT t.ticket_id, t.seat_id, t.screening_id, t.user_id, t.created_at,
-               u.username,
-               m.movie_name,
-               sc.start_time,
-               se.row_number,
-               se.seat_number,
-               r.room_id
-        FROM ticket t
-        JOIN user u ON t.user_id = u.user_id
-        JOIN screenings sc ON t.screening_id = sc.screening_id
-        JOIN movies m ON sc.movie_id = m.movie_id
-        JOIN seats se ON t.seat_id = se.seat_id
-        JOIN rooms r ON se.room_id = r.room_id
-        ORDER BY sc.start_time DESC, t.created_at DESC
-    """
-    
-    connection.Query(sql) |> Seq.toList
 
 let getTicketsByScreening screeningId =
     use connection = getConnection()
